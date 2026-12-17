@@ -1,0 +1,41 @@
+{
+ "port": 8085,
+ "drafting": "dflash2",
+ "thinking": "on",
+ "qwen4_mtp_mode": "auto",
+ "args": [
+  "--expert-cache",
+  "auto",
+  "--ple-io",
+  "mmap",
+  "--gpu",
+  "0",
+  "--kv",
+  "k8v4",
+  "--max-context",
+  "131072",
+  "--spec",
+  "6",
+  "--vram-reserve-mib",
+  "192",
+  "--prefill",
+  "auto",
+  "--conversation-cache-mib",
+  "0",
+  "--ram-keep-gib",
+  "0",
+  "--pool-affinity",
+  "p-cores",
+  "--host-core",
+  "sibling",
+  "--vision",
+  "--kv-resident",
+  "16384"
+ ],
+ "vision": {
+  "gpu": false,
+  "max_tokens": 300,
+  "threads": 8
+ },
+ "_preset_label": "03 · 128K 长上下文"
+}

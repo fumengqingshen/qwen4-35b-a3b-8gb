@@ -1,0 +1,37 @@
+# 模型权重 / 转换产物 / 运行期文件（永远不要提交）
+models/
+strata-q4/
+strata-q4-abliterated/
+dflash2/
+dflash2-src/
+logs/
+backup/
+tmp/
+dl/
+versions/
+packs/
+generated/
+run-profiles/
+*.gguf
+*.bin
+*.pack
+*.safetensors
+*.parts/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# GUI 构建产物与本机设置
+gui/Qwen4Shell/bin/
+gui/Qwen4Shell/obj/
+gui/dist/
+gui/ui-settings.json
+gui/gui.log
+gui/build*.log
+gui/*.png
+
+# 个人环境
+.workbuddy/
+ram-cleanup/

@@ -1,0 +1,296 @@
+<Window x:Class="Qwen4Shell.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Qwen4 控制台" Height="860" Width="1120" MinHeight="700" MinWidth="1000"
+        WindowStartupLocation="CenterScreen" Background="#F1F5F9"
+        FontFamily="Microsoft YaHei UI, Segoe UI">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 顶栏 -->
+        <Border Grid.Row="0" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1" Padding="20,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Qwen4 控制台" FontSize="20" FontWeight="Bold" Foreground="#0F172A"/>
+                    <TextBlock Text="本地模型参数中心 · 模型 × 参数档位 · 一键启停" FontSize="12"
+                               Foreground="#64748B" Margin="0,3,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1"
+                            CornerRadius="14" Padding="12,6" Margin="0,0,10,0">
+                        <TextBlock x:Name="StatusPillText" Text="未运行" FontSize="12"
+                                   FontWeight="SemiBold" Foreground="#475569"/>
+                    </Border>
+                    <Button x:Name="BtnRefresh" Content="刷新状态" Style="{StaticResource BtnSecondary}"
+                            Margin="0" Click="OnRefreshClick"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 状态总览 -->
+        <Border Grid.Row="1" Style="{StaticResource CardBorder}" Margin="16,12,16,4" Padding="14,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Ellipse x:Name="StatusDot" Width="12" Height="12" Fill="#94A3B8"
+                         VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock x:Name="OverviewText" Text="服务未运行" FontSize="14" FontWeight="SemiBold"
+                               Foreground="#0F172A"/>
+                    <TextBlock x:Name="OverviewSub" Text="选择模型与参数档位后，点击下方「启动服务」"
+                               FontSize="12" Foreground="#64748B" Margin="0,2,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="打开监控" Style="{StaticResource BtnSmall}" Click="OnMonitorClick"/>
+                    <Button Content="复制局域网地址" Style="{StaticResource BtnSmall}" Margin="0"
+                            Click="OnCopyUrlClick"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 主体标签页 -->
+        <TabControl Grid.Row="2" x:Name="MainTabs" Margin="16,8,16,8" Background="Transparent"
+                    BorderThickness="0" SelectionChanged="OnMainTabChanged">
+
+            <!-- ============ 标签1：启动与配置 ============ -->
+            <TabItem Header="启动与配置">
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="350"/>
+                        <ColumnDefinition Width="14"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 左列：选择与微调 -->
+                    <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="① 模型" Style="{StaticResource SectionTitle}"/>
+                                    <ComboBox x:Name="CmbModel" Margin="0,8,0,0" SelectionChanged="OnModelChanged"/>
+                                    <TextBlock x:Name="ModelHint" Style="{StaticResource HintText}"
+                                               Margin="0,6,0,0" Text="选择模型权重（模型骨架提供路径）。"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="② 参数档位" Style="{StaticResource SectionTitle}"/>
+                                    <ComboBox x:Name="CmbPreset" Margin="0,8,0,0" SelectionChanged="OnPresetChanged"/>
+                                    <TextBlock x:Name="PresetDetail" Style="{StaticResource HintText}"
+                                               Margin="0,8,0,0" LineHeight="18"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="③ 微调覆盖" Style="{StaticResource SectionTitle}"/>
+                                    <TextBlock Style="{StaticResource HintText}" Margin="0,4,0,10"
+                                               Text="改动立即进入待保存配置；保存并重启后生效。想保留可点「另存为档位」。"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="86"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="上下文" Style="{StaticResource LabelText}" Margin="0,0,0,8"/>
+                                        <ComboBox Grid.Row="0" Grid.Column="1" x:Name="CmbContext" Margin="0,0,0,8"
+                                                  SelectionChanged="OnOverrideChanged">
+                                            <ComboBoxItem Content="32768 (32K)"/>
+                                            <ComboBoxItem Content="65536 (64K)"/>
+                                            <ComboBoxItem Content="131072 (128K)"/>
+                                            <ComboBoxItem Content="262144 (256K)"/>
+                                            <ComboBoxItem Content="524288 (512K)"/>
+                                        </ComboBox>
+
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="KV 精度" Style="{StaticResource LabelText}" Margin="0,0,0,8"/>
+                                        <ComboBox Grid.Row="1" Grid.Column="1" x:Name="CmbKv" Margin="0,0,0,8"
+                                                  SelectionChanged="OnOverrideChanged">
+                                            <ComboBoxItem Content="k8v4"/>
+                                            <ComboBoxItem Content="q4_0"/>
+                                        </ComboBox>
+
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="视觉" Style="{StaticResource LabelText}" Margin="0,0,0,8"/>
+                                        <CheckBox Grid.Row="2" Grid.Column="1" x:Name="ChkVision" Content="启用视觉（读图）"
+                                                  Margin="0,0,0,8" Click="OnVisionClick"/>
+
+                                        <TextBlock Grid.Row="3" Grid.Column="0" Text="内存预留" Style="{StaticResource LabelText}" Margin="0,0,0,8"/>
+                                        <TextBox Grid.Row="3" Grid.Column="1" x:Name="TxtRamKeep" Margin="0,0,0,8"
+                                                 TextChanged="OnTextFieldChanged"
+                                                 ToolTip="--ram-keep-gib：0 = 不预留，全部给 arena"/>
+
+                                        <TextBlock Grid.Row="4" Grid.Column="0" Text="端口" Style="{StaticResource LabelText}" Margin="0,0,0,8"/>
+                                        <TextBox Grid.Row="4" Grid.Column="1" x:Name="TxtPort" Margin="0,0,0,8"
+                                                 TextChanged="OnTextFieldChanged"/>
+
+                                        <TextBlock Grid.Row="5" Grid.Column="0" Text="监听地址" Style="{StaticResource LabelText}" Margin="0,0,0,8"/>
+                                        <ComboBox Grid.Row="5" Grid.Column="1" x:Name="CmbHost" Margin="0,0,0,8"
+                                                  SelectionChanged="OnOverrideChanged">
+                                            <ComboBoxItem Content="0.0.0.0 (局域网可访问)"/>
+                                            <ComboBoxItem Content="127.0.0.1 (仅本机)"/>
+                                        </ComboBox>
+
+                                        <TextBlock Grid.Row="6" Grid.Column="0" Text="API Key" Style="{StaticResource LabelText}"/>
+                                        <TextBox Grid.Row="6" Grid.Column="1" x:Name="TxtApiKey"
+                                                 TextChanged="OnTextFieldChanged"
+                                                 ToolTip="留空表示不鉴权；保存到 gui\ui-settings.json"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- 右列：摘要 + 检查 -->
+                    <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="ConfigTitle" Style="{StaticResource SectionTitle}"
+                                                   FontSize="15" Text="（未选择配置）" TextWrapping="Wrap"/>
+                                        <TextBlock Grid.Column="1" x:Name="DirtyText" FontSize="12"
+                                                   FontWeight="SemiBold" Foreground="#16A34A"
+                                                   VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                    </Grid>
+                                    <WrapPanel x:Name="SummaryChips" Margin="0,10,0,0"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="运行前检查" Style="{StaticResource SectionTitle}"/>
+                                    <TextBlock x:Name="MemText" Margin="0,8,0,0" FontSize="12"
+                                               Foreground="#334155" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="GpuText" Margin="0,4,0,0" FontSize="12"
+                                               Foreground="#334155" TextWrapping="Wrap"/>
+                                    <Border x:Name="WarnBox" Background="#FFFBEB" BorderBrush="#FDE68A"
+                                            BorderThickness="1" CornerRadius="6" Padding="10,8"
+                                            Margin="0,10,0,0" Visibility="Collapsed">
+                                        <TextBlock x:Name="CheckNote" FontSize="12" Foreground="#92400E"
+                                                   TextWrapping="Wrap" LineHeight="18"/>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="使用说明" Style="{StaticResource SectionTitle}"/>
+                                    <TextBlock Style="{StaticResource HintText}" Margin="0,8,0,0" LineHeight="19"
+                                               Text="· 选好模型和档位后，修改会立刻反映在上方摘要与「配置预览」里。&#x0a;· 点「保存并重启」会备份母本、写入 strata-q4\run-profile.json，再重启服务，一步生效。&#x0a;· 正在运行旧配置时，界面不会自动改参数；保存前只是待保存草稿。&#x0a;· 256K 建议可用内存 ≥ 21 GB；512K 请先关浏览器并预留 ≥ 24 GB。&#x0a;· 日志页可查看引擎输出与 arena 状态，启动失败先看那里。"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+            <!-- ============ 标签2：配置预览 ============ -->
+            <TabItem Header="配置预览">
+                <Grid Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel Margin="0,0,0,8">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Content="恢复档位默认" Style="{StaticResource BtnSmall}" Click="OnResetOverridesClick"/>
+                            <Button Content="复制 profile" Style="{StaticResource BtnSmall}" Click="OnCopyJsonClick"/>
+                            <Button Content="复制启动命令" Style="{StaticResource BtnSmall}" Click="OnCopyCmdClick"/>
+                            <Button Content="打开母本" Style="{StaticResource BtnSmall}" Click="OnOpenMasterClick"/>
+                            <Button Content="打开配置目录" Style="{StaticResource BtnSmall}" Margin="0" Click="OnOpenModelDirClick"/>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource HintText}" VerticalAlignment="Center"
+                                   Text="此处为当前待保存的等效 profile；保存后写入 strata-q4\run-profile.json。"/>
+                    </DockPanel>
+                    <Border Grid.Row="1" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8">
+                        <TextBox x:Name="TxtPreview" Background="Transparent" BorderThickness="0"
+                                 FontFamily="Consolas, Cascadia Mono, monospace" FontSize="12"
+                                 IsReadOnly="True" TextWrapping="NoWrap" AcceptsReturn="True"
+                                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                 VerticalContentAlignment="Top" Padding="12"/>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ============ 标签3：日志 ============ -->
+            <TabItem Header="日志">
+                <Grid Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel Margin="0,0,0,8">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <CheckBox x:Name="ChkAutoLog" Content="自动刷新" IsChecked="True" Margin="0,0,10,0"/>
+                            <Button Content="刷新" Style="{StaticResource BtnSmall}" Click="OnRefreshLogClick"/>
+                            <Button Content="打开日志目录" Style="{StaticResource BtnSmall}" Margin="0"
+                                    Click="OnOpenLogDirClick"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <RadioButton x:Name="RdoAppLog" Content="应用日志" IsChecked="True" Margin="0,0,14,0"
+                                         Checked="OnLogSourceChanged"/>
+                            <RadioButton x:Name="RdoEngineLog" Content="引擎日志（strata-serve.log）"
+                                         Checked="OnLogSourceChanged"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <Border Grid.Row="1" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8">
+                        <TextBox x:Name="TxtLogView" Background="Transparent" BorderThickness="0"
+                                 FontFamily="Consolas, Cascadia Mono, monospace" FontSize="12"
+                                 IsReadOnly="True" TextWrapping="NoWrap" AcceptsReturn="True"
+                                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                 VerticalContentAlignment="Top" Padding="12"/>
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <!-- 底部操作栏 -->
+        <Border Grid.Row="3" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" Padding="16,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="BottomHint" VerticalAlignment="Center" FontSize="12"
+                           Foreground="#64748B" Text="就绪"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button x:Name="BtnSaveAs" Content="另存为档位" Style="{StaticResource BtnSecondary}"
+                            Click="OnSaveAsPresetClick"/>
+                    <Button x:Name="BtnSave" Content="保存配置" Style="{StaticResource BtnSecondary}"
+                            Click="OnSaveClick"/>
+                    <Button x:Name="BtnSaveRestart" Content="保存并重启" Style="{StaticResource BtnPrimary}"
+                            Click="OnSaveRestartClick"/>
+                    <Button x:Name="BtnStart" Content="启动服务" Style="{StaticResource BtnSuccess}"
+                            Click="OnStartClick"/>
+                    <Button x:Name="BtnStop" Content="停止服务" Style="{StaticResource BtnDanger}"
+                            Margin="0" Click="OnStopClick"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
