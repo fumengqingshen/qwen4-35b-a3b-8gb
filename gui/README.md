@@ -31,6 +31,16 @@ gui\dist\Qwen4Shell.exe
 
 （无 .NET 8 SDK 时：`winget install Microsoft.DotNet.SDK.8`。）
 
+## 启动入口（Windows，双击即可）
+
+| 脚本（`gui\` 下） | 行为 |
+|---|---|
+| `启动参数外壳.cmd` | 只打开窗口，**不**自动启动服务；在界面里点「启动服务」才启动 |
+| `启动并自动启动服务.cmd` | 打开窗口并自动启动服务（等价 `Qwen4Shell.exe --autostart`） |
+
+命令行：`Qwen4Shell.exe` 不带参数 = 只开窗口；`Qwen4Shell.exe --autostart` = 打开即启动服务。
+端口已在监听时不会叠加实例。
+
 ## 界面（2026-12 重构版）
 
 - **顶栏**：状态胶囊（未运行 / 启动中 / 运行中 / 异常）+「刷新状态」
@@ -41,6 +51,10 @@ gui\dist\Qwen4Shell.exe
   3. **日志**：应用日志（`gui\gui.log`）与引擎日志（`logs\strata-serve.log`）切换、自动刷新
 - **底栏**：`另存为档位` `保存配置` `保存并重启` `启动服务` `停止服务`
 - 保存时自动备份母本到 `<ROOT>\backup\run-profile_<时间>.json`；档位下拉里显示每档预估内存（如 `· 需 ≈20.7 GB`）
+- 点「启动服务」后进入加载等待（冷启动约 30–60 秒，512K 档更久）：状态栏依次显示
+  「引擎启动中 → arena 加载中 → arena 已加载，等待服务就绪」并带已等待秒数；
+  加载中点「停止服务」可随时取消，状态和按钮立即恢复（不会残留“启动中”而无法再点启动）。
+  等待超时 180 秒；若 26 秒后仍没有引擎进程，会直接提示“未检测到引擎进程（可能启动失败）”。
 
 ## 文件
 
@@ -49,6 +63,8 @@ gui\dist\Qwen4Shell.exe
 | `Qwen4Shell/MainWindow.xaml(.cs)` | 主窗口逻辑：模型×档位组合（ComposeProfile）、内存估算、状态/日志解析、启停 |
 | `Qwen4Shell/App.xaml(.cs)` | 样式与入口 |
 | `Qwen4Shell/Qwen4Shell.csproj` | net8.0-windows / WPF |
+| `启动参数外壳.cmd` | 双击入口：只开窗口（手动点启动） |
+| `启动并自动启动服务.cmd` | 双击入口：打开即自动启动服务（`--autostart`） |
 
 ## 已知限制
 

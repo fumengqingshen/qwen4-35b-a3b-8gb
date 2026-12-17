@@ -92,6 +92,7 @@ public partial class MainWindow : Window
     private bool _running;
     private bool _portBusy;
     private bool _wasRunning;
+    private int _runGen;
 
     private sealed class PickItem
     {
@@ -910,10 +911,10 @@ public partial class MainWindow : Window
 
     private void OnStartClick(object? sender, RoutedEventArgs e) => StartService();
 
-    private void OnStopClick(object? sender, RoutedEventArgs e)
+    private async void OnStopClick(object? sender, RoutedEventArgs e)
     {
-        StopService(waitMs: 0);
-        _ = RefreshStatusAsync();
+        StopService(waitMs: 1500);
+        await RefreshStatusAsync();
     }
 
     private void StartService()
@@ -991,11 +992,12 @@ public partial class MainWindow : Window
 
             _starting = true;
             _running = false;
+            var gen = ++_runGen;
             SetStartingUi();
             UpdateButtons();
             Log($"已启动 python（PID={proc.Id}，host={host}, port={port}）");
             Log(@"引擎日志: logs\strata-serve.log");
-            _ = WaitHealthyAsync(port);
+            _ = WaitHealthyAsync(port, gen);
         }
         catch (Exception ex)
         {
@@ -1016,6 +1018,12 @@ public partial class MainWindow : Window
 
     private void StopService(int waitMs)
     {
+        _runGen++;
+        _starting = false;
+        _running = false;
+        _wasRunning = false;
+        _portBusy = false;
+        UpdateButtons();
         try
         {
             var port = int.TryParse(TxtPort.Text.Trim(), out var p) ? p : 8085;
@@ -1077,25 +1085,41 @@ public partial class MainWindow : Window
         catch { }
     }
 
-    private async Task WaitHealthyAsync(int port)
+    private async Task WaitHealthyAsync(int port, int gen)
     {
-        Log("等待服务就绪（首次加载 arena 约需 20–60 秒）...");
-        for (int i = 0; i < 60; i++)
+        Log("等待服务就绪（冷启动约 30–60 秒，512K 档更久）...");
+        long logStart = 0;
+        try { if (File.Exists(EngineLog)) logStart = new FileInfo(EngineLog).Length; } catch { }
+        for (int i = 0; i < 90; i++)
         {
             await Task.Delay(2000);
+            if (gen != _runGen) return;
             if (await ProbeHealthAsync(port))
             {
+                if (gen != _runGen) return;
                 _starting = false;
                 Log("服务已就绪");
                 await RefreshStatusAsync();
                 _ = RefreshGpuAsync();
                 return;
             }
+            if (gen != _runGen) return;
             if (_starting)
-                OverviewSub.Text = $"正在加载模型与 arena… 已等待 {(i + 1) * 2} 秒";
+            {
+                if (i >= 12 && Process.GetProcessesByName("strata").Length == 0 &&
+                    Process.GetProcessesByName("strata-vision").Length == 0)
+                {
+                    _starting = false;
+                    Log("未检测到引擎进程（可能启动失败或已退出），请查看「日志」页的引擎日志");
+                    await RefreshStatusAsync();
+                    return;
+                }
+                OverviewSub.Text = $"正在加载模型与 arena… 已等待 {(i + 1) * 2} 秒（{LoadHint(logStart)}）";
+            }
         }
+        if (gen != _runGen) return;
         _starting = false;
-        Log("等待超时（120 秒）。请查看「日志」页的引擎日志或 logs\\strata-serve.log");
+        Log("等待超时（180 秒）。请查看「日志」页的引擎日志或 logs\\strata-serve.log");
         await RefreshStatusAsync();
     }
 
@@ -1173,6 +1197,27 @@ public partial class MainWindow : Window
         BtnStart.IsEnabled = !_starting && !_running;
         BtnStop.IsEnabled = _starting || _running || _portBusy;
         BtnSaveRestart.IsEnabled = !_starting;
+    }
+
+    private string LoadHint(long since)
+    {
+        try
+        {
+            if (!File.Exists(EngineLog)) return "引擎启动中";
+            using var fs = new FileStream(EngineLog, FileMode.Open, FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete);
+            long len = fs.Length;
+            if (len <= since) return "引擎启动中";
+            long start = Math.Max(since, len - 262144);
+            fs.Seek(start, SeekOrigin.Begin);
+            var buf = new byte[len - start];
+            int n = fs.Read(buf, 0, buf.Length);
+            var seg = Encoding.UTF8.GetString(buf, 0, n);
+            if (seg.Contains("loaded 16.25 GiB")) return "arena 已加载，等待服务就绪";
+            if (seg.Contains("engine started:")) return "arena 加载中";
+            return "引擎启动中";
+        }
+        catch { return "加载中"; }
     }
 
     private string ArenaState()
